@@ -1,0 +1,31 @@
+ticker,feature_set,Model,Mean MAE,MAE Std,Mean RMSE,RMSE Std
+AAPL,Basic Features,Average Model,2.18,0.82,3.02,1.14
+AAPL,Basic Features,Baseline,2.06,0.79,2.9,1.11
+AAPL,Basic Features,Gradient Boosting,2.32,0.87,3.18,1.18
+AAPL,Basic Features,Linear Regression,2.18,0.86,3.02,1.18
+AAPL,Basic Features,Random Forest,2.24,0.81,3.08,1.11
+AAPL,Technical Indicator Features,Average Model,3.58,2.6,4.49,3.09
+AAPL,Technical Indicator Features,Baseline,2.06,0.79,2.9,1.11
+AAPL,Technical Indicator Features,Gradient Boosting,6.35,6.21,7.64,7.52
+AAPL,Technical Indicator Features,Linear Regression,2.21,0.82,3.07,1.15
+AAPL,Technical Indicator Features,Random Forest,2.99,1.63,3.87,1.92
+TSLA,Basic Features,Average Model,7.21,3.81,9.89,4.97
+TSLA,Basic Features,Baseline,6.02,3.09,8.43,4.04
+TSLA,Basic Features,Gradient Boosting,8.04,4.6,10.67,5.6
+TSLA,Basic Features,Linear Regression,7.16,3.72,10.93,6.59
+TSLA,Basic Features,Random Forest,7.17,3.74,9.67,4.7
+TSLA,Technical Indicator Features,Average Model,10.25,9.01,13.41,10.86
+TSLA,Technical Indicator Features,Baseline,6.02,3.09,8.43,4.04
+TSLA,Technical Indicator Features,Gradient Boosting,11.72,9.81,14.49,10.46
+TSLA,Technical Indicator Features,Linear Regression,12.2,13.59,17.63,20.19
+TSLA,Technical Indicator Features,Random Forest,7.91,4.85,10.34,5.69
+SPY,Basic Features,Average Model,3.84,1.01,5.31,1.17
+SPY,Basic Features,Baseline,3.39,0.85,4.88,1.15
+SPY,Basic Features,Gradient Boosting,4.84,2.06,6.31,2.07
+SPY,Basic Features,Linear Regression,3.67,0.77,5.2,0.97
+SPY,Basic Features,Random Forest,3.61,0.88,5.1,1.03
+SPY,Technical Indicator Features,Average Model,8.07,5.29,9.33,5.02
+SPY,Technical Indicator Features,Baseline,3.39,0.85,4.88,1.15
+SPY,Technical Indicator Features,Gradient Boosting,15.1,13.28,16.45,13.03
+SPY,Technical Indicator Features,Linear Regression,3.89,0.68,5.47,0.77
+SPY,Technical Indicator Features,Random Forest,6.68,4.22,7.99,3.91

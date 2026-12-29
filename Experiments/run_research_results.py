@@ -70,4 +70,5 @@ def main():
     print(f"Saved results to {results_folder}")
 
 
-main()
+if __name__ == "__main__":
+    main()

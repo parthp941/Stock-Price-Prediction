@@ -4,20 +4,24 @@ import pandas as pd
 import streamlit as st
 
 # finds the main project folder so app.py can use files from other folders
-current_file = Path(__file__).resolve() #finds the current path for this file
-project_folder = current_file.parent.parent #finds main folder from this file
+current_file = Path(__file__).resolve()  # finds the current path for this file
+project_folder = current_file.parent.parent  # finds main folder from this file
 
 sys.path.append(str(project_folder))
 
-# imports everything from allsettings important settings like the database file, features list, and start date
+# imports important settings like the database file, features list, and start date
 from allsettings import allfeatures, basicfeatures, startdate
+
 # imports all sql functions from database
-from Database.database import (create_database, download_stock_data, save_model_results)
-# imports feature enginering function
+from Database.database import create_database, download_stock_data, save_model_results
+
+# imports feature engineering function
 from FeatureEngineering.feature_engineering import allfeatureengineering
+
 # imports model training functions
 from ML_Models.modeling import train_all_models
-# Imports graph functions
+
+# imports graph functions
 from App.visualizations import plot_histogram, plot_line_chart
 
 
@@ -31,21 +35,21 @@ def get_model_row(model_output, model_name):
 
 
 def create_feature_comparison_df(basic_output, technical_output):
-    basic_best_row = get_model_row(basic_output, basic_output["best_model"])
-    technical_best_row = get_model_row(technical_output, technical_output["best_model"])
+    basic_best_row = get_model_row(basic_output, basic_output["best_ml_model"])
+    technical_best_row = get_model_row(technical_output, technical_output["best_ml_model"])
 
     return pd.DataFrame(
         [
             [
                 "Basic Features",
-                basic_output["best_model"],
+                basic_output["best_ml_model"],
                 basic_best_row["Next Trading Day Prediction"],
                 basic_best_row["MAE"],
                 basic_best_row["RMSE"],
             ],
             [
                 "Technical Indicator Features",
-                technical_output["best_model"],
+                technical_output["best_ml_model"],
                 technical_best_row["Next Trading Day Prediction"],
                 technical_best_row["MAE"],
                 technical_best_row["RMSE"],
@@ -56,21 +60,31 @@ def create_feature_comparison_df(basic_output, technical_output):
 
 
 def main():
+    st.set_page_config(page_title="Stock Price Prediction")
     st.title("Stock Price Prediction App")
-    create_database() #call function
-    ticker = st.text_input("Enter a stock ticker symbol").upper() #users imput what stock they want
+    create_database()  # call function
+    ticker = (
+        st.text_input("Enter a stock ticker symbol").strip().upper()
+    )  # users input what stock they want
 
     if st.button("Predict"):
         if not ticker:
             st.error("Please enter a stock ticker symbol.")
             return
-        raw_df = download_stock_data(ticker, startdate) #gathers data from yfinance api based on ticker
+        raw_df = download_stock_data(
+            ticker, startdate
+        )  # gathers data from yfinance api based on ticker
         if raw_df.empty:
-            st.error("Invalid Ticker Symbol")
+            st.error("Couldn't find any prices for that ticker.")
             return
 
-        #takes rawdf and applies everything from feature engineering function to it
+        # takes rawdf and applies everything from feature engineering function to it
         df = allfeatureengineering(raw_df)
+
+        # the 200 day average needs a lot of history, so new stocks can't be predicted
+        if len(df) < 100:
+            st.error("This stock doesn't have enough price history yet.")
+            return
 
         # trains the models and stores it in modeloutput
         basic_model_output, _ = train_all_models(df, basicfeatures)
@@ -84,7 +98,7 @@ def main():
 
         st.subheader(f"{ticker} Predicted Next Trading Day Price")
 
-        col1, col2, col3 = st.columns(3) #set columns for streamlit
+        col1, col2, col3 = st.columns(3)  # set columns for streamlit
 
         # average price from all models
         results_df = model_output["results_df"]
@@ -92,18 +106,20 @@ def main():
         average_model_price = average_model_row["Next Trading Day Prediction"].iloc[0]
 
         col1.metric("Average Model Prediction", average_model_price)
-        col2.metric("Latest Close", f"${model_output['latest_close']:.2f}")
+        col2.metric("Latest Price", f"${model_output['latest_close']:.2f}")
         col3.metric("Latest Data Date", str(latest_date))
-
 
         st.subheader("Predicted Price Direction")
         st.write(f"The direction model predicts that {ticker} will go {model_output['up_down']}.")
         st.write(f"Confidence: {model_output['confidence']:.2f}%")
+        st.write(
+            f"On past test days, this model got the direction right {model_output['direction_accuracy'] * 100:.1f}% of the time."
+        )
 
         st.subheader("Model Results")
         st.dataframe(model_output["results_df"])
         st.subheader(
-            f"Best machine learning model for {ticker}: {model_output['best_model']} " #show best model
+            f"Most accurate model for {ticker}: {model_output['best_model']} "  # show best model
             f"with an MAE of ${model_output['best_mae']:.2f}"
         )
 
@@ -123,14 +139,13 @@ def main():
         st.dataframe(model_output["walk_forward_df"])
 
         st.subheader("K-Means Market Regimes")
-        regime_counts = df["Market_Regime"].value_counts().sort_index()
+        regime_counts = model_output["market_regimes"].value_counts().sort_index()
         st.dataframe(regime_counts.rename("Days in Regime"))
         st.bar_chart(regime_counts)
 
-
         st.subheader("Price, RSI, and Bollinger Bands Graphs")
 
-        recent_df = df.tail(250) #use last 250 days
+        recent_df = df.tail(250)  # use last 250 days
 
         plot_line_chart(
             f"{ticker} Close Price with Moving Averages",
@@ -155,13 +170,13 @@ def main():
         plot_line_chart(
             f"{ticker} Bollinger Bands",
             recent_df["Date"],
-            { "Close": recent_df["Close"],
+            {
+                "Close": recent_df["Close"],
                 "Upper Band": recent_df["BB_Upper"],
                 "Lower Band": recent_df["BB_Lower"],
             },
             "Price in $",
         )
-
 
         st.subheader("Actual vs Predicted Prices")
 
@@ -170,11 +185,12 @@ def main():
         test_dates = df.loc[test_rows, "Date"]
         plot_dates = test_dates.tail(100)
 
-        # Plots actual prices compared to predicted prices
+        # plots actual prices compared to predicted prices
         plot_line_chart(
             f"{ticker} Actual vs Predicted Prices",
             plot_dates,
-            { "Actual": model_output["actual_prices"][-100:], #finds for last 100 days
+            {
+                "Actual": model_output["actual_prices"][-100:],  # finds for last 100 days
                 "Linear Regression": predictions["Linear Regression"][-100:],
                 "Random Forest": predictions["Random Forest"][-100:],
                 "Gradient Boosting": predictions["Gradient Boosting"][-100:],
@@ -183,7 +199,6 @@ def main():
             "Price in $",
         )
 
-
         st.subheader("Prediction Error Graphs")
 
         actual_prices = model_output["actual_prices"]
@@ -191,10 +206,12 @@ def main():
         plot_line_chart(
             f"{ticker} Prediction Errors",
             plot_dates,
-            { #subtracts actual and predictions for last 100 days
-                "Linear Regression Error": actual_prices[-100:] - predictions["Linear Regression"][-100:],
+            {  # subtracts actual and predictions for last 100 days
+                "Linear Regression Error": actual_prices[-100:]
+                - predictions["Linear Regression"][-100:],
                 "Random Forest Error": actual_prices[-100:] - predictions["Random Forest"][-100:],
-                "Gradient Boosting Error": actual_prices[-100:] - predictions["Gradient Boosting"][-100:],
+                "Gradient Boosting Error": actual_prices[-100:]
+                - predictions["Gradient Boosting"][-100:],
                 "Average Model Error": actual_prices[-100:] - predictions["Average Model"][-100:],
             },
             "Prediction Error in $",
@@ -212,4 +229,5 @@ def main():
         st.bar_chart(feature_importance_df.set_index("Feature")["Importance"])
 
 
-main() #call function
+if __name__ == "__main__":
+    main()  # call function
